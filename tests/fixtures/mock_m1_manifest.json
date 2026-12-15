@@ -1,0 +1,69 @@
+{
+  "schema_version": "1.0",
+  "run_id": "unit_m1_001",
+  "downstream_depth": 1,
+  "seeds": [
+    {
+      "sec_uid": "MS4wLjABAAAA_mock_seed_01",
+      "nickname": "小妹儿测试样本A",
+      "genre": "jingshen_xiaomei",
+      "follower_count": 12800,
+      "source": "manual_seed",
+      "profile_url": "https://www.douyin.com/user/mock_seed_01"
+    }
+  ],
+  "qualified_videos": [
+    {
+      "aweme_id": "7410000000000000001",
+      "sec_uid": "MS4wLjABAAAA_mock_seed_01",
+      "genre": "jingshen_xiaomei",
+      "duration_sec": 12.5,
+      "comment_count": 86,
+      "digg_count": 1420,
+      "has_shopping_cart": false,
+      "bgm_id": "bgm_mock_001",
+      "caption": "今天有点累",
+      "video_rel_path": "01_m1_raw/raw_videos/7410000000000000001.mp4",
+      "purity": {
+        "aweme_id": "7410000000000000001",
+        "total_sampled": 50,
+        "genuine_emotion_count": 26,
+        "call_fake_count": 1,
+        "spam_bot_count": 3,
+        "video_purity": 0.52,
+        "passed_threshold": true,
+        "top_commenter_sec_uids": [
+          "MS4wLjABAAAA_commenter_01",
+          "MS4wLjABAAAA_commenter_02"
+        ]
+      }
+    }
+  ],
+  "wild_seed_candidates": [
+    {
+      "sec_uid": "MS4wLjABAAAA_wild_01",
+      "nickname": "野生小号样本",
+      "follower_count": 8400,
+      "cooccurrence_count": 6,
+      "wild_seed_score": 1.53,
+      "review_status": "pending"
+    }
+  ],
+  "downstream_traces": [
+    {
+      "commenter_sec_uid": "MS4wLjABAAAA_commenter_01",
+      "privacy_public": true,
+      "ip_location": "河南",
+      "signature": "下班打两把王者",
+      "cross_vertical_tags": [
+        "王者荣耀",
+        "台球",
+        "夜宵摊"
+      ],
+      "followed_sample_uids": [
+        "MS4wLjABAAAA_wild_01"
+      ]
+    }
+  ],
+  "cost_per_qualified_video_cny": 0.42
+}

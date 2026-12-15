@@ -1,0 +1,99 @@
+{
+  "schema_version": "1.0",
+  "run_id": "unit_m2_001",
+  "items": [
+    {
+      "feature_id": "feat_js_001",
+      "source_aweme_id": "7410000000000000001",
+      "source_sec_uid": "MS4wLjABAAAA_mock_seed_01",
+      "shot_type": "mirror_full_body",
+      "genre_fit": "jingshen_xiaomei",
+      "media_rel_path": "02_m2_features/frames/feat_js_001.jpg",
+      "optical_defects": {
+        "light_source": "偏黄卧室顶灯，右侧脸部微过曝，暗部带手机暗光颗粒",
+        "lens_trait": "手机前摄小底广角轻微透视畸变，背景无单反级虚化",
+        "surface_artifact": "镜面左下角有轻微反光晕与水渍，画面带轻美颜涂抹感"
+      },
+      "environment_clutter": [
+        "椅背搭着浅色外套",
+        "床头乱放的白色充电线",
+        "半瓶矿泉水"
+      ],
+      "styling_and_pose": {
+        "makeup_hair": "浅亚麻乱发、下至眼线、亮面嘟嘟唇",
+        "outfit": "灰色短款修身卫衣 + 百褶裙",
+        "occlusion_trick": "单手持手机自然遮挡下半脸与部分手指"
+      },
+      "dynamic_timeline": "",
+      "camera_template_id": null,
+      "training_caption": "bedroom yellow ceiling light, handheld mirror selfie, slight phone noise, grey cropped hoodie and pleated skirt, cluttered chair",
+      "risk_flags": {
+        "over_polished_netphoto_score": 0.12,
+        "nsfw_edge_risk_score": 0.08
+      },
+      "weight_score": 1.35
+    },
+    {
+      "feature_id": "feat_js_002",
+      "source_aweme_id": "7410000000000000001",
+      "source_sec_uid": "MS4wLjABAAAA_mock_seed_01",
+      "shot_type": "closeup_dynamic",
+      "genre_fit": "jingshen_xiaomei",
+      "media_rel_path": "02_m2_features/clips/feat_js_002.mp4",
+      "optical_defects": {
+        "light_source": "偏暗床头暖光灯，面部轻微泛油光",
+        "lens_trait": "手机前置靠桌微俯拍",
+        "surface_artifact": "轻度低码率压码涂抹感"
+      },
+      "environment_clutter": [
+        "床头白色充电线",
+        "旧格纹床单"
+      ],
+      "styling_and_pose": {
+        "makeup_hair": "浅亚麻微卷发、自然淡眼线",
+        "outfit": "灰色短款修身卫衣",
+        "occlusion_trick": "肩部以上特写，全程无手部入镜"
+      },
+      "dynamic_timeline": "0-2s微晃呼吸 -> 2-4s眼神从屏幕外瞟回镜头 -> 4-5s轻微抿嘴歪头",
+      "camera_template_id": "cam_tpl_01",
+      "training_caption": "phone front camera closeup above shoulders, zero hands, subtle breathing sway, glance back to camera and slight head tilt",
+      "risk_flags": {
+        "over_polished_netphoto_score": 0.1,
+        "nsfw_edge_risk_score": 0.05
+      },
+      "weight_score": 1.5
+    }
+  ],
+  "camera_templates": [
+    {
+      "template_id": "cam_tpl_01",
+      "label": "靠桌微晃回眸抿嘴",
+      "pitch_range_deg": [
+        -4.0,
+        3.0
+      ],
+      "yaw_range_deg": [
+        -10.0,
+        6.0
+      ],
+      "roll_range_deg": [
+        -5.0,
+        4.0
+      ],
+      "micro_jitter_hz": 0.75
+    }
+  ],
+  "dataset_pack": {
+    "l1_style_dir": "02_m2_features/datasets/l1_style",
+    "l1_image_count": 4,
+    "l1_max_per_blogger_enforced": 5,
+    "l3_motion_dir": "02_m2_features/datasets/l3_motion",
+    "l3_clip_count": 2,
+    "l3_resolution": [
+      720,
+      1280
+    ],
+    "l3_fps": 16,
+    "edge_review_queue_paths": []
+  }
+}

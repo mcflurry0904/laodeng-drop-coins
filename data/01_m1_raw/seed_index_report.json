@@ -1,0 +1,90 @@
+{
+  "model_name": "insightface_buffalo_l",
+  "cache_path": "C:\\repo\\laodeng-drop-coins\\data\\01_m1_raw\\seed_embeddings.npz",
+  "total_images": 72,
+  "valid_faces": 66,
+  "skipped_count": 6,
+  "directories": [
+    {
+      "dir_name": "B01_别看我只是一只羊",
+      "blogger_code": "B01",
+      "total_images": 8,
+      "valid_faces": 8,
+      "skipped_images": []
+    },
+    {
+      "dir_name": "B02_成熟女性",
+      "blogger_code": "B02",
+      "total_images": 8,
+      "valid_faces": 6,
+      "skipped_images": [
+        "rank05_sharp209_7664244547497234240_f004.jpg",
+        "rank06_sharp199_7664244547497234240_f003.jpg"
+      ]
+    },
+    {
+      "dir_name": "B03_几盏月-",
+      "blogger_code": "B03",
+      "total_images": 0,
+      "valid_faces": 0,
+      "skipped_images": []
+    },
+    {
+      "dir_name": "B04_圆木东",
+      "blogger_code": "B04",
+      "total_images": 8,
+      "valid_faces": 8,
+      "skipped_images": []
+    },
+    {
+      "dir_name": "B05_绵绵柔🧸",
+      "blogger_code": "B05",
+      "total_images": 8,
+      "valid_faces": 7,
+      "skipped_images": [
+        "rank08_sharp280_7621860291248725674_f008.jpg"
+      ]
+    },
+    {
+      "dir_name": "B06_小鱼布丁",
+      "blogger_code": "B06",
+      "total_images": 8,
+      "valid_faces": 7,
+      "skipped_images": [
+        "rank07_sharp504_7707856694813942195_f001.jpg"
+      ]
+    },
+    {
+      "dir_name": "B07_冷丹丹-",
+      "blogger_code": "B07",
+      "total_images": 8,
+      "valid_faces": 8,
+      "skipped_images": []
+    },
+    {
+      "dir_name": "B08_Vivian",
+      "blogger_code": "B08",
+      "total_images": 8,
+      "valid_faces": 7,
+      "skipped_images": [
+        "rank08_sharp116_7682252186374109595_f008.jpg"
+      ]
+    },
+    {
+      "dir_name": "B09_单调十九19",
+      "blogger_code": "B09",
+      "total_images": 8,
+      "valid_faces": 8,
+      "skipped_images": []
+    },
+    {
+      "dir_name": "B10_哈尼不会哈🥝",
+      "blogger_code": "B10",
+      "total_images": 8,
+      "valid_faces": 7,
+      "skipped_images": [
+        "rank01_sharp149_7424039664341765395_f012.jpg"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+project:
+  name: laodeng-drop-coins
+  version: "0.1.0"
+  platform: douyin
+  compliance:
+    allow_strip_ai_metadata: false
+    require_ai_disclosure_flag: true
+
+budget:
+  currency: CNY
+  mvp_total_cap: 300.0
+  m1_collector_cap: 120.0
+  m2_vlm_cap: 60.0
+  m3_async_ratio: 0.15
+  m5_vlm_qc_cap: 40.0
+
+m1:
+  max_video_duration_sec: 25
+  min_comment_count: 15
+  comment_batch_size: 50
+  min_video_purity: 0.35
+  downstream_depth: 1
+  downstream_top_commenters: 50
+
+m2:
+  mar_speaking_threshold: 0.28
+  max_ocr_area_ratio: 0.18
+  l1_max_images_per_blogger: 5
+  l3_target_resolution: [720, 1280]
+  l3_target_fps: 16
+
+m3:
+  exploit_explore_ratio: [0.8, 0.2]
+  cooldown_days: 7
+  static_photo_count: 6
+  dynamic_duration_sec: 5
+
+m4a:
+  anti_collision_max_cosine: 0.35
+  fission_sim_range: [0.65, 0.85]
+  fission_target_count: 40
+  ortho_eval_min_cosine: 0.62
+  guidance: 3.5
+  pulid_weight: 0.85
+  l1_l2_min_vram_gb: 20.0
+  l3_min_vram_gb: 38.0
+  models:
+    unet_name: "flux1-dev.safetensors"
+    clip_name1: "t5xxl_fp8_e4m3fn.safetensors"
+    clip_name2: "clip_l.safetensors"
+    vae_name: "ae.safetensors"
+    pulid_model_name: "pulid_flux_v0.9.1.safetensors"
+
+m4b:
+  static_candidates_prod: 50
+  dynamic_candidates_prod: 20
+  wan22_steps: 28
+  mirror_blur_px: 2.2
+  mirror_attenuation: 0.88
+
+m5:
+  mirror_face_fuse_confidence: 0.25
+  vlm_reject_threshold: 0.60
+  honeypot_ratio: 0.20
+  min_honeypot_accuracy: 0.85
+  ffmpeg_target_crf: 26

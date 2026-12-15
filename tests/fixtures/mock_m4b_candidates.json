@@ -1,0 +1,49 @@
+{
+  "schema_version": "1.0",
+  "recipe_id": "rcp_smoke_001",
+  "blogger_id": "blogger_smoke_001",
+  "room_id": "room_smoke_001",
+  "workflow_git_commit": "0000000_init_mock",
+  "vram_cleared_between_passes": true,
+  "static_candidates": [
+    {
+      "candidate_id": "st_001",
+      "media_type": "static_mirror",
+      "slot_index": 1,
+      "media_rel_path": "05_m4_candidates/rcp_smoke_001/mirror_imgs/st_001.png",
+      "seed": 42101,
+      "workflow_file": "workflows/wf_mirror_outfit.json",
+      "elapsed_sec": 18.4
+    },
+    {
+      "candidate_id": "st_002",
+      "media_type": "static_mirror",
+      "slot_index": 2,
+      "media_rel_path": "05_m4_candidates/rcp_smoke_001/mirror_imgs/st_002.png",
+      "seed": 42102,
+      "workflow_file": "workflows/wf_mirror_outfit.json",
+      "elapsed_sec": 17.9
+    },
+    {
+      "candidate_id": "st_003",
+      "media_type": "static_mirror",
+      "slot_index": 3,
+      "media_rel_path": "05_m4_candidates/rcp_smoke_001/mirror_imgs/st_003.png",
+      "seed": 42103,
+      "workflow_file": "workflows/wf_mirror_outfit.json",
+      "elapsed_sec": 19.1
+    }
+  ],
+  "dynamic_candidates": [
+    {
+      "candidate_id": "dyn_001",
+      "media_type": "dynamic_i2v",
+      "slot_index": 0,
+      "media_rel_path": "05_m4_candidates/rcp_smoke_001/closeup_videos/dyn_001.mp4",
+      "seed": 42001,
+      "workflow_file": "workflows/wf_wan22_i2v.json",
+      "elapsed_sec": 142.0
+    }
+  ],
+  "contact_sheet_rel_path": "05_m4_candidates/rcp_smoke_001/contact_sheet.jpg"
+}

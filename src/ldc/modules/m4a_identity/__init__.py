@@ -1,0 +1,30 @@
+"""M4-A: Zero-infringement face sculpting, anti-collision (<0.35), ortho fission & layered LoRA."""
+
+from ldc.modules.m4a_identity.anti_collision import (
+    IdentityGateError,
+    InsightFaceEmbeddingProvider,
+    MockEmbeddingProvider,
+    build_seed_embedding_index,
+    check_anti_collision,
+    check_anti_collision_against_cache,
+    evaluate_ortho_consistency,
+    read_image_bgr,
+    resolve_insightface_root,
+)
+from ldc.modules.m4a_identity.lora_trainer import InsufficientVRAMError
+from ldc.modules.m4a_identity.pipeline import M4AConfig, M4APipeline
+
+__all__ = [
+    "IdentityGateError",
+    "InsightFaceEmbeddingProvider",
+    "InsufficientVRAMError",
+    "M4AConfig",
+    "M4APipeline",
+    "MockEmbeddingProvider",
+    "build_seed_embedding_index",
+    "check_anti_collision",
+    "check_anti_collision_against_cache",
+    "evaluate_ortho_consistency",
+    "read_image_bgr",
+    "resolve_insightface_root",
+]

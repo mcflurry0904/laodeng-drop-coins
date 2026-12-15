@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0",
+  "room_id": "room_smoke_001",
+  "description": "出租屋偏黄吸顶灯卧室 + 靠墙全身镜",
+  "clean_plates": {
+    "warm_bedroom_ceiling": {
+      "rel_path": "04_assets_locked/rooms/room_smoke_001/clean_plates/warm_ceiling.png",
+      "version": "v1"
+    },
+    "dim_bedside_lamp": {
+      "rel_path": "04_assets_locked/rooms/room_smoke_001/clean_plates/dim_lamp.png",
+      "version": "v1"
+    }
+  },
+  "mirror_mask": {
+    "rel_path": "04_assets_locked/rooms/room_smoke_001/masks/mirror_mask.png",
+    "version": "v1"
+  },
+  "foreground_zone_mask": {
+    "rel_path": "04_assets_locked/rooms/room_smoke_001/masks/fg_zone_mask.png",
+    "version": "v1"
+  },
+  "mirror_surface_map": {
+    "rel_path": "04_assets_locked/rooms/room_smoke_001/mirror_surface.png",
+    "version": "v1"
+  },
+  "calibration": {
+    "camera_to_subject_m": 0.6,
+    "subject_to_mirror_m": 0.4,
+    "scale_ratio_k": 0.4286,
+    "vertical_offset_px": 18,
+    "mirror_blur_radius_px": 2.2,
+    "glass_reflectance": 0.88
+  }
+}

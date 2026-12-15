@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Environment & Secrets
+.env
+.env.local
+*.key
+*.pem
+
+# Local Data & Large Assets (must live in LDC_DATA_ROOT, never in Git)
+data_local/
+assets/raw_videos/
+assets/seed_frames/
+*.mp4
+*.mov
+*.mkv
+*.wav
+*.mp3
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+*.onnx
+*.bin
+*.npy
+*.npz
+
+# OS & IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+!tests/fixtures/*.json

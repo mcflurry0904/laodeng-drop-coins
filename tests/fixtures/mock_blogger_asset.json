@@ -1,0 +1,63 @@
+{
+  "schema_version": "1.0",
+  "blogger_id": "blogger_smoke_001",
+  "display_alias": "晚风小妹儿",
+  "genre": "jingshen_xiaomei",
+  "locked_room_id": "room_smoke_001",
+  "master_face": {
+    "rel_path": "04_assets_locked/bloggers/blogger_smoke_001/Master_Face.png",
+    "version": "v1"
+  },
+  "body_betas_path": {
+    "rel_path": "04_assets_locked/bloggers/blogger_smoke_001/body_betas.npy",
+    "version": "v1"
+  },
+  "anti_collision": {
+    "model_name": "insightface_buffalo_l",
+    "checked_seed_count": 8,
+    "max_cosine_similarity": 0.27,
+    "threshold": 0.35,
+    "passed": true,
+    "closest_seed_id": "MS4wLjABAAAA_mock_seed_01"
+  },
+  "l2_identity_lora": {
+    "layer": "l2_identity",
+    "asset": {
+      "rel_path": "04_assets_locked/bloggers/blogger_smoke_001/l2_identity_v1.safetensors",
+      "version": "v1"
+    },
+    "base_model": "flux-dev",
+    "trigger_word": "ldc_girl_001",
+    "train_image_or_clip_count": 40,
+    "trainer_backend": "ai-toolkit"
+  },
+  "l1_style_lora": {
+    "layer": "l1_style",
+    "asset": {
+      "rel_path": "04_assets_locked/shared_loras/l1_phone_rough_v1.safetensors",
+      "version": "v1"
+    },
+    "base_model": "flux-dev",
+    "trigger_word": "ldc_phone_raw",
+    "train_image_or_clip_count": 32,
+    "trainer_backend": "ai-toolkit"
+  },
+  "l3_motion_lora": {
+    "layer": "l3_motion",
+    "asset": {
+      "rel_path": "04_assets_locked/shared_loras/l3_selfie_motion_v1.safetensors",
+      "version": "v1"
+    },
+    "base_model": "wan2.2-i2v-14b",
+    "trigger_word": "ldc_selfie_cam",
+    "train_image_or_clip_count": 24,
+    "trainer_backend": "musubi-tuner"
+  },
+  "ortho_eval": {
+    "test_scene_count": 10,
+    "min_pairwise_cosine": 0.66,
+    "mean_pairwise_cosine": 0.74,
+    "threshold": 0.62,
+    "passed": true
+  }
+}

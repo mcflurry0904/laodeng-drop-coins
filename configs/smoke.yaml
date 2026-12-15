@@ -1,0 +1,33 @@
+extends: base.yaml
+mode: smoke
+run_id: smoke_001
+
+m1:
+  max_seeds: 2
+  max_videos_per_seed: 3
+  use_cache_only: true
+  downstream_top_commenters: 5
+
+m2:
+  max_input_videos: 5
+  skip_heavy_ocr_if_cpu_slow: false
+
+m3:
+  static_photo_count: 3
+  dynamic_duration_sec: 5
+  blogger_id: blogger_smoke_001
+  room_id: room_smoke_001
+
+m4a:
+  skip_training_in_smoke: true
+  verify_locked_assets_only: true
+
+m4b:
+  static_candidates: 3
+  dynamic_candidates: 1
+  wan22_steps: 20
+  clear_vram_before_dynamic: true
+
+m5:
+  skip_label_studio_wait: true
+  generate_mock_honeypot_check: true

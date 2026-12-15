@@ -1,0 +1,70 @@
+{
+  "schema_version": "1.0",
+  "recipe_id": "rcp_smoke_001",
+  "genre": "jingshen_xiaomei",
+  "blogger_id": "blogger_smoke_001",
+  "room_id": "room_smoke_001",
+  "workflow_git_commit": "0000000_init_mock",
+  "l1_lora_version": "v1",
+  "l2_lora_version": "v1",
+  "l3_lora_version": "v1",
+  "dynamic_slot": {
+    "duration_sec": 5,
+    "resolution": [
+      720,
+      1280
+    ],
+    "fps": 16,
+    "camera_template_id": "cam_tpl_01",
+    "micro_expression_script": "0-2s靠桌微晃 -> 2-4s眼神瞟回镜头 -> 4-5s轻微抿嘴歪头",
+    "positive_prompt": "ldc_girl_001, ldc_phone_raw, phone front camera closeup above shoulders, warm dim bedroom ceiling light, subtle grain, glance back to camera and slight head tilt",
+    "negative_prompt": "hands, fingers, studio lighting, flawless skin, cinematic, 8k",
+    "zero_hand_enforced": true,
+    "seed": 42001
+  },
+  "static_slots": [
+    {
+      "slot_index": 1,
+      "shot_mode": "mirror_front_outfit",
+      "outfit_prompt": "灰色短款修身卫衣 + 百褶裙",
+      "pose_prompt": "单手持手机轻挡下半脸，自然对镜站姿",
+      "lighting_variant": "warm_bedroom_ceiling",
+      "positive_prompt": "ldc_girl_001, ldc_phone_raw, mirror selfie in cluttered bedroom, grey cropped hoodie and pleated skirt, slight lens distortion, natural phone noise",
+      "negative_prompt": "studio lighting, double face in mirror, extra fingers, cinematic, 8k",
+      "source_feature_ids": [
+        "feat_js_001"
+      ],
+      "seed": 42101
+    },
+    {
+      "slot_index": 2,
+      "shot_mode": "mirror_front_outfit",
+      "outfit_prompt": "灰色短款修身卫衣 + 百褶裙",
+      "pose_prompt": "微微侧身歪头对镜连拍",
+      "lighting_variant": "warm_bedroom_ceiling",
+      "positive_prompt": "ldc_girl_001, ldc_phone_raw, mirror selfie slight side angle in cluttered bedroom, grey cropped hoodie and pleated skirt, slight lens distortion",
+      "negative_prompt": "studio lighting, double face in mirror, extra fingers, cinematic, 8k",
+      "source_feature_ids": [
+        "feat_js_001"
+      ],
+      "seed": 42102
+    },
+    {
+      "slot_index": 3,
+      "shot_mode": "mirror_back_reflection",
+      "outfit_prompt": "灰色短款修身卫衣 + 百褶裙",
+      "pose_prompt": "背对全身镜正对前置镜头微笑，镜中仅显示180度背面轮廓",
+      "lighting_variant": "warm_bedroom_ceiling",
+      "positive_prompt": "ldc_girl_001, ldc_phone_raw, standing back to bedroom mirror facing phone camera, grey cropped hoodie, subtle bedroom clutter",
+      "negative_prompt": "face in mirror reflection, studio lighting, cinematic, 8k",
+      "source_feature_ids": [
+        "feat_js_001"
+      ],
+      "seed": 42103
+    }
+  ],
+  "bgm_hint": "emo_soft_beat_115bpm",
+  "minimal_caption_draft": "头发乱了",
+  "blacklist_verified": true,
+  "sampling_bucket": "exploit_80"
+}

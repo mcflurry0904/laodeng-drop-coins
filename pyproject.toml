@@ -1,0 +1,105 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "laodeng-drop-coins"
+version = "0.1.0"
+description = "硅基视频博主 AIGC 工厂 MVP — 模块化独立开发、Colab 算力验证与 1+N 无头出片工程"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "pydantic>=2.7.0,<3.0.0",
+    "pydantic-settings>=2.2.0",
+    "typer>=0.12.0",
+    "rich>=13.7.0",
+    "pyyaml>=6.0.1",
+    "httpx>=0.27.0",
+    "python-dotenv>=1.0.1",
+    "pillow>=10.3.0",
+]
+
+[project.optional-dependencies]
+# 纯本地轻模块 (M1 / M3 / M5 本地部分)
+local = [
+    "openai>=1.35.0",
+    "fastapi>=0.111.0",
+    "uvicorn[standard]>=0.30.0",
+    "tenacity>=8.3.0",
+]
+
+# M1 采集与纯度漏斗
+m1 = [
+    "openai>=1.35.0",
+    "tenacity>=8.3.0",
+]
+
+# M2 清洗与特征打标 (Colab CPU / 轻量 GPU)
+m2 = [
+    "openai>=1.35.0",
+    "opencv-python-headless>=4.9.0",
+    "numpy>=1.26.0,<2.0.0",
+    "mediapipe>=0.10.14",
+    "imagehash>=4.3.1",
+    "scikit-learn>=1.4.0",
+    # 重型音视频与 OCR 依赖建议按需在 Colab runtime/colab/entrypoint.sh 中安装:
+    # funasr, modelscope, paddleocr, transnetv2-pytorch
+]
+
+# M3 配方机与异步受众反推
+m3 = [
+    "openai>=1.35.0",
+    "fastapi>=0.111.0",
+    "uvicorn[standard]>=0.30.0",
+]
+
+# M4-A 造脸、防撞脸与分层微调 (Colab A100 / L4)
+m4a = [
+    "numpy>=1.26.0,<2.0.0",
+    "opencv-python-headless>=4.9.0",
+    "insightface>=0.7.3",
+    "onnxruntime-gpu>=1.18.0",
+    "fastapi>=0.111.0",
+    "uvicorn[standard]>=0.30.0",
+    "safetensors>=0.4.3",
+]
+
+# M4-B 1+N 无头渲染与 ComfyUI 守护 (Colab A100)
+m4b = [
+    "numpy>=1.26.0,<2.0.0",
+    "opencv-python-headless>=4.9.0",
+    "websockets>=12.0",
+    "httpx>=0.27.0",
+]
+
+# M5 质检、FFmpeg 做旧与 Label Studio 磨坊
+m5 = [
+    "openai>=1.35.0",
+    "fastapi>=0.111.0",
+    "uvicorn[standard]>=0.30.0",
+    "label-studio-sdk>=1.0.5",
+    "opencv-python-headless>=4.9.0",
+    "numpy>=1.26.0,<2.0.0",
+]
+
+# 开发与测试工具
+dev = [
+    "pytest>=8.2.0",
+    "pytest-asyncio>=0.23.0",
+    "ruff>=0.4.8",
+    "mypy>=1.10.0",
+]
+
+[project.scripts]
+ldc = "ldc.main:app"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "."]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
