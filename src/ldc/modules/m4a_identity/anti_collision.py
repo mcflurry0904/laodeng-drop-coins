@@ -233,6 +233,29 @@ class AntiCollisionEvaluation(BaseModel):
     matches: list[SeedSimilarityMatch] = Field(default_factory=list)
 
 
+class CandidateAntiCollisionItem(BaseModel):
+    """Per-candidate anti-collision summary for batch sculpt screening."""
+
+    candidate_id: str
+    image_rel_path: str
+    max_cosine_similarity: float | None = None
+    closest_seed_id: str = ""
+    passed: bool = False
+    error: str = ""
+
+
+class AntiCollisionBatchReport(BaseModel):
+    """Batch anti-collision report across all sculpted candidate portraits."""
+
+    blogger_id: str
+    threshold: float = 0.35
+    total_candidates: int
+    passed_count: int
+    best_candidate_id: str | None = None
+    best_candidate_rel_path: str | None = None
+    results: list[CandidateAntiCollisionItem] = Field(default_factory=list)
+
+
 class SeedDirScanStats(BaseModel):
     """Per-directory face extraction statistics for seed_frames indexing."""
 

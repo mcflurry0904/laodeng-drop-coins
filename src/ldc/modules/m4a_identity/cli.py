@@ -125,6 +125,51 @@ def run_m4a(
             return
 
         if step == M4AStep.ANTI_COLLISION:
+            sculpt_dir = storage.resolve(f"04_assets_locked/bloggers/{blogger_id}/work/sculpt")
+            has_sculpts = sculpt_dir.exists() and any(sculpt_dir.iterdir())
+            if master_face is None and has_sculpts:
+                batch, cs_path = pipeline.run_batch_anti_collision(
+                    blogger_id=blogger_id,
+                    mode=mode,
+                    seed_dir=seed_dir,
+                )
+                pipeline.write_done_report(
+                    blogger_id=blogger_id,
+                    run_id=rid,
+                    mode=mode,
+                    status="success" if batch.passed_count >= 1 else "failed",
+                    started_at=started_at,
+                    elapsed_sec=time.monotonic() - t0,
+                    outputs=[
+                        f"04_assets_locked/bloggers/{blogger_id}/work/anti_collision_batch.json"
+                    ],
+                    contact_sheet_rel_path=str(cs_path.relative_to(storage.root)).replace(
+                        "\\", "/"
+                    ),
+                    metrics={
+                        "total_candidates": batch.total_candidates,
+                        "passed_count": batch.passed_count,
+                        "best_candidate_id": batch.best_candidate_id,
+                    },
+                )
+                for r in batch.results:
+                    score_str = (
+                        f"{r.max_cosine_similarity:.4f}"
+                        if r.max_cosine_similarity is not None
+                        else "N/A"
+                    )
+                    console.print(
+                        f"  {r.candidate_id}: max_cos={score_str} "
+                        f"passed={r.passed} ({r.closest_seed_id or r.error})"
+                    )
+                console.print(
+                    f"Batch anti-collision: {batch.passed_count}/{batch.total_candidates} passed "
+                    f"(best={batch.best_candidate_id}) -> {cs_path}"
+                )
+                if batch.passed_count == 0:
+                    raise typer.Exit(code=1)
+                return
+
             ev, cs_path = pipeline.run_anti_collision(
                 blogger_id=blogger_id,
                 master_face_rel_path=resolved_master,

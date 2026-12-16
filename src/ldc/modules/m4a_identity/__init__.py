@@ -1,6 +1,8 @@
 """M4-A: Zero-infringement face sculpting, anti-collision (<0.35), ortho fission & layered LoRA."""
 
 from ldc.modules.m4a_identity.anti_collision import (
+    AntiCollisionBatchReport,
+    CandidateAntiCollisionItem,
     IdentityGateError,
     InsightFaceEmbeddingProvider,
     MockEmbeddingProvider,
@@ -15,6 +17,8 @@ from ldc.modules.m4a_identity.lora_trainer import InsufficientVRAMError
 from ldc.modules.m4a_identity.pipeline import M4AConfig, M4APipeline
 
 __all__ = [
+    "AntiCollisionBatchReport",
+    "CandidateAntiCollisionItem",
     "IdentityGateError",
     "InsightFaceEmbeddingProvider",
     "InsufficientVRAMError",

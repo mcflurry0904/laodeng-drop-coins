@@ -97,6 +97,7 @@ setup_comfyui_and_models() {
   if [[ "${HAS_GPU}" -eq 1 ]]; then
     pip install -q -c "${PIP_CONSTRAINTS}" onnxruntime-gpu
   fi
+  pip install -q -c "${PIP_CONSTRAINTS}" "ml_dtypes>=0.5.0"
 
   # 2. Custom node: ComfyUI_PuLID_Flux_ll
   local pulid_dir="${COMFYUI_DIR}/custom_nodes/ComfyUI_PuLID_Flux_ll"
@@ -108,6 +109,7 @@ setup_comfyui_and_models() {
     pip install -q -c "${PIP_CONSTRAINTS}" -r "${pulid_dir}/requirements.txt"
   fi
   pip install -q -c "${PIP_CONSTRAINTS}" facexlib timm einops ftfy
+  pip install -q --no-deps facenet-pytorch
 
   # 3. Shared model cache in $LDC_DATA_ROOT/00_models_cache/ (no-HF-token public mirrors)
   local cache_root="${LDC_DATA_ROOT}/00_models_cache"
@@ -160,6 +162,7 @@ setup_comfyui_and_models() {
     "${COMFYUI_DIR}/models/unet" \
     "${COMFYUI_DIR}/models/diffusion_models" \
     "${COMFYUI_DIR}/models/clip" \
+    "${COMFYUI_DIR}/models/text_encoders" \
     "${COMFYUI_DIR}/models/vae" \
     "${COMFYUI_DIR}/models/pulid" \
     "${COMFYUI_DIR}/models/insightface/models"
@@ -168,6 +171,8 @@ setup_comfyui_and_models() {
   ln -sfn "${cache_root}/unet/flux1-dev.safetensors" "${COMFYUI_DIR}/models/diffusion_models/flux1-dev.safetensors"
   ln -sfn "${cache_root}/clip/t5xxl_fp8_e4m3fn.safetensors" "${COMFYUI_DIR}/models/clip/t5xxl_fp8_e4m3fn.safetensors"
   ln -sfn "${cache_root}/clip/clip_l.safetensors" "${COMFYUI_DIR}/models/clip/clip_l.safetensors"
+  ln -sfn "${cache_root}/clip/t5xxl_fp8_e4m3fn.safetensors" "${COMFYUI_DIR}/models/text_encoders/t5xxl_fp8_e4m3fn.safetensors"
+  ln -sfn "${cache_root}/clip/clip_l.safetensors" "${COMFYUI_DIR}/models/text_encoders/clip_l.safetensors"
   ln -sfn "${cache_root}/vae/ae.safetensors" "${COMFYUI_DIR}/models/vae/ae.safetensors"
   ln -sfn "${cache_root}/pulid/pulid_flux_v0.9.1.safetensors" "${COMFYUI_DIR}/models/pulid/pulid_flux_v0.9.1.safetensors"
   ln -sfn "${antelope_dir}" "${COMFYUI_DIR}/models/insightface/models/antelopev2"

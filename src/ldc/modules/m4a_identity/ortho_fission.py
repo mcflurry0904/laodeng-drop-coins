@@ -241,7 +241,7 @@ def generate_fission_candidates(
     if not client.health_check():
         raise ConnectionError(f"ComfyUI is not reachable at {client.base_url}")
 
-    master_face_abs = str(storage.resolve(master_face_rel_path))
+    uploaded_master = client.upload_image(storage.resolve(master_face_rel_path))
     for spec in specs:
         rel_path = f"{raw_rel_dir}/{spec.sample_id}.png"
         pos_prompt = (
@@ -250,7 +250,7 @@ def generate_fission_candidates(
         )
         payload = build_fission_workflow_payload(
             template,
-            master_face_image=master_face_abs,
+            master_face_image=uploaded_master,
             positive_prompt=pos_prompt,
             seed=spec.seed,
             filename_prefix=f"{blogger_id}_{spec.sample_id}",
@@ -259,11 +259,8 @@ def generate_fission_candidates(
             pulid_weight=pulid_weight,
             model_overrides=model_overrides,
         )
-        prompt_id = client.queue_prompt(payload)
-        client.wait_for_history(prompt_id)
         target = storage.resolve(rel_path)
-        if not target.exists():
-            _render_fission_placeholder(target, spec)
+        client.run_and_download_first_image(payload, target)
         candidates.append(FissionCandidate(spec=spec, image_rel_path=rel_path))
     return candidates
 

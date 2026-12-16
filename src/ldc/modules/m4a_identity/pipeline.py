@@ -15,11 +15,15 @@ from PIL import Image, ImageDraw
 from pydantic import BaseModel, Field
 
 from ldc.modules.m4a_identity.anti_collision import (
+    IMAGE_EXTENSIONS,
+    AntiCollisionBatchReport,
     AntiCollisionEvaluation,
+    CandidateAntiCollisionItem,
     EmbeddingProvider,
     IdentityGateError,
     InsightFaceEmbeddingProvider,
     MockEmbeddingProvider,
+    NoFaceDetectedError,
     SeedEmbeddingsCache,
     SeedIndexReport,
     build_seed_embedding_index,
@@ -282,6 +286,135 @@ class M4APipeline:
         cs_rel = f"04_assets_locked/bloggers/{blogger_id}/contact_sheet.jpg"
         cs_path = render_contact_sheet(items, self.storage.root, self.storage.resolve(cs_rel))
         return evaluation, cs_path
+
+    def run_batch_anti_collision(
+        self,
+        blogger_id: str,
+        mode: RunMode,
+        seed_dir: Path | None = None,
+        unit_overrides: dict[str, np.ndarray] | None = None,
+    ) -> tuple[AntiCollisionBatchReport, Path]:
+        """Evaluate all sculpted candidates under `work/sculpt/` and render scored contact sheet."""
+        sculpt_dir = self.storage.resolve(f"04_assets_locked/bloggers/{blogger_id}/work/sculpt")
+        cand_paths = (
+            sorted(
+                p
+                for p in sculpt_dir.iterdir()
+                if p.is_file() and p.suffix.lower() in IMAGE_EXTENSIONS
+            )
+            if sculpt_dir.exists()
+            else []
+        )
+        if not cand_paths:
+            raise FileNotFoundError(f"No sculpted candidate images found in: {sculpt_dir}")
+
+        provider = self._get_provider(mode, unit_overrides=unit_overrides)
+        cache_file = self.storage.resolve("01_m1_raw/seed_embeddings.npz")
+        cache: SeedEmbeddingsCache | None = None
+        entries: list[tuple[str, Path]] = []
+
+        if seed_dir is None and cache_file.exists() and unit_overrides is None:
+            cache = load_seed_embeddings_cache(cache_file)
+        else:
+            entries = discover_seed_frames(self.storage, seed_dir=seed_dir)
+            if not entries and mode == RunMode.UNIT:
+                entries = self._bootstrap_unit_seeds()
+            if not entries:
+                raise FileNotFoundError("No seed reference frames found for anti-collision check.")
+
+        results: list[CandidateAntiCollisionItem] = []
+        passing_evals: list[tuple[CandidateAntiCollisionItem, AntiCollisionEvaluation]] = []
+        items: list[ContactSheetItem] = []
+
+        for cand_path in cand_paths:
+            cand_id = cand_path.stem
+            rel_path = str(cand_path.relative_to(self.storage.root)).replace("\\", "/")
+            try:
+                if cache is not None:
+                    ev = check_anti_collision_against_cache(
+                        candidate_path=cand_path,
+                        cache=cache,
+                        provider=provider,
+                        threshold=self.config.anti_collision_max_cosine,
+                    )
+                else:
+                    ev = check_anti_collision(
+                        candidate_path=cand_path,
+                        seed_entries=entries,
+                        provider=provider,
+                        threshold=self.config.anti_collision_max_cosine,
+                    )
+            except NoFaceDetectedError as exc:
+                item = CandidateAntiCollisionItem(
+                    candidate_id=cand_id,
+                    image_rel_path=rel_path,
+                    passed=False,
+                    error=str(exc),
+                )
+                results.append(item)
+                items.append(
+                    ContactSheetItem(
+                        item_id=cand_id,
+                        image_rel_path=rel_path,
+                        label="NO FACE",
+                        score=None,
+                        passed=False,
+                    )
+                )
+                continue
+
+            rec = ev.record
+            item = CandidateAntiCollisionItem(
+                candidate_id=cand_id,
+                image_rel_path=rel_path,
+                max_cosine_similarity=rec.max_cosine_similarity,
+                closest_seed_id=rec.closest_seed_id,
+                passed=rec.passed,
+            )
+            results.append(item)
+            if rec.passed:
+                passing_evals.append((item, ev))
+
+            status_tag = "PASS" if rec.passed else "BLOCK"
+            closest_short = rec.closest_seed_id.split("/", 1)[0][:18]
+            items.append(
+                ContactSheetItem(
+                    item_id=cand_id,
+                    image_rel_path=rel_path,
+                    label=f"{status_tag} | {closest_short}",
+                    score=rec.max_cosine_similarity,
+                    passed=rec.passed,
+                )
+            )
+
+        best_item: CandidateAntiCollisionItem | None = None
+        if passing_evals:
+            best_item, best_ev = min(
+                passing_evals,
+                key=lambda pair: pair[0].max_cosine_similarity or 1.0,
+            )
+            self.storage.write_model(
+                f"04_assets_locked/bloggers/{blogger_id}/work/anti_collision_record.json",
+                best_ev.record,
+            )
+
+        report = AntiCollisionBatchReport(
+            blogger_id=blogger_id,
+            threshold=self.config.anti_collision_max_cosine,
+            total_candidates=len(cand_paths),
+            passed_count=len(passing_evals),
+            best_candidate_id=best_item.candidate_id if best_item else None,
+            best_candidate_rel_path=best_item.image_rel_path if best_item else None,
+            results=results,
+        )
+        self.storage.write_model(
+            f"04_assets_locked/bloggers/{blogger_id}/work/anti_collision_batch.json",
+            report,
+        )
+
+        cs_rel = f"04_assets_locked/bloggers/{blogger_id}/contact_sheet.jpg"
+        cs_path = render_contact_sheet(items, self.storage.root, self.storage.resolve(cs_rel))
+        return report, cs_path
 
     def run_fission(
         self,

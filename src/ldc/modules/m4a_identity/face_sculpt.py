@@ -234,9 +234,23 @@ def validate_workflow_topology(
     ks_inputs = ksampler.get("inputs", {})
 
     if require_flux_guidance:
+        for _, unet_node in by_type.get("UNETLoader", []):
+            wdtype = unet_node.get("inputs", {}).get("weight_dtype")
+            if wdtype not in {"default", "fp8_e4m3fn", "fp8_e4m3fn_fast", "fp8_e5m2"}:
+                raise ValueError(f"Invalid UNETLoader.weight_dtype: {wdtype!r}")
+        for _, clip_node in by_type.get("DualCLIPLoader", []):
+            ctype_val = clip_node.get("inputs", {}).get("type")
+            if ctype_val != "flux":
+                raise ValueError(f"DualCLIPLoader.type must be 'flux', got {ctype_val!r}")
+
         cfg_val = ks_inputs.get("cfg")
         if not isinstance(cfg_val, (int, float)) or isinstance(cfg_val, bool) or cfg_val != 1.0:
             raise ValueError(f"Flux KSampler cfg must be numeric 1.0, got {cfg_val!r}")
+        for int_key in ("seed", "steps"):
+            iv = ks_inputs.get(int_key)
+            if not isinstance(iv, int) or isinstance(iv, bool):
+                raise TypeError(f"KSampler.{int_key} must be int, got {iv!r}")
+
         pos_ref = ks_inputs.get("positive")
         if not (isinstance(pos_ref, list) and pos_ref and pos_ref[0] in workflow):
             raise ValueError("KSampler.positive must reference FluxGuidance")
@@ -245,6 +259,10 @@ def validate_workflow_topology(
             raise ValueError(
                 f"KSampler.positive must come from FluxGuidance, got {pos_node.get('class_type')}"
             )
+        guid_val = pos_node.get("inputs", {}).get("guidance")
+        if not isinstance(guid_val, (int, float)) or isinstance(guid_val, bool):
+            raise ValueError(f"FluxGuidance.guidance must be numeric, got {guid_val!r}")
+
         neg_ref = ks_inputs.get("negative")
         if not (isinstance(neg_ref, list) and neg_ref and neg_ref[0] in workflow):
             raise ValueError("KSampler.negative must reference ConditioningZeroOut")
@@ -256,11 +274,20 @@ def validate_workflow_topology(
             )
 
     if require_pulid:
+        for _, ins_node in by_type.get("PulidFluxInsightFaceLoader", []):
+            prov = ins_node.get("inputs", {}).get("provider")
+            if prov not in {"CPU", "CUDA", "ROCM"}:
+                raise ValueError(f"Invalid PulidFluxInsightFaceLoader.provider: {prov!r}")
         pulid_nodes = by_type.get("ApplyPulidFlux", [])
         if not pulid_nodes:
             raise ValueError("Workflow missing ApplyPulidFlux node")
         pulid_id, pulid_node = pulid_nodes[0]
-        img_ref = pulid_node.get("inputs", {}).get("image")
+        p_inputs = pulid_node.get("inputs", {})
+        for fkey in ("weight", "start_at", "end_at"):
+            fv = p_inputs.get(fkey)
+            if not isinstance(fv, (int, float)) or isinstance(fv, bool):
+                raise TypeError(f"ApplyPulidFlux.{fkey} must be numeric, got {fv!r}")
+        img_ref = p_inputs.get("image")
         if not (
             isinstance(img_ref, list)
             and img_ref
@@ -469,12 +496,8 @@ def sculpt_master_face_candidates(
             width=768,
             height=1024,
         )
-        prompt_id = client.queue_prompt(payload)
-        client.wait_for_history(prompt_id)
         target = storage.resolve(rel_path)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        if not target.exists():
-            _render_synthetic_portrait(target, label=f"{cand_id} (comfy)", seed=seed)
+        client.run_and_download_first_image(payload, target)
         candidates.append(
             SculptCandidate(
                 candidate_id=cand_id,

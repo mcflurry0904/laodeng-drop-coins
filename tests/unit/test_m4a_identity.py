@@ -33,6 +33,7 @@ from ldc.modules.m4a_identity.face_sculpt import (
     inject_workflow_params,
     load_body_betas,
     save_body_betas,
+    sculpt_master_face_candidates,
     validate_workflow_topology,
 )
 from ldc.modules.m4a_identity.lora_trainer import (
@@ -46,9 +47,11 @@ from ldc.modules.m4a_identity.ortho_fission import (
     FissionSpec,
     build_fission_workflow_payload,
     filter_and_caption_fission,
+    generate_fission_candidates,
 )
 from ldc.modules.m4a_identity.pipeline import M4AConfig, M4APipeline
 from ldc.modules.m4a_identity.service import create_m4a_sculpt_app
+from ldc.shared.comfy_client import ComfyClient, ComfyExecutionError
 from ldc.shared.schemas.common import DoneReport, GenreType, RunMode
 from ldc.shared.schemas.m4a import BloggerAssetBundle
 from ldc.shared.storage import StorageManager
@@ -459,3 +462,234 @@ def test_cli_run_m4a_without_web_dependencies() -> None:
     )
     proc = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=False)
     assert proc.returncode == 0, proc.stderr + proc.stdout
+
+
+def test_comfy_client_error_extraction_and_download(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import httpx
+
+    client = ComfyClient(host="127.0.0.1", port=8188)
+
+    class _Resp:
+        def __init__(self, status_code: int, json_data=None, content: bytes = b"", text: str = ""):
+            self.status_code = status_code
+            self._json = json_data
+            self.content = content
+            self.text = text
+
+        def json(self):
+            return self._json
+
+        def raise_for_status(self):
+            if self.status_code >= 400:
+                raise httpx.HTTPStatusError("err", request=None, response=self)
+
+    # 1. HTTP 400 node_errors extraction
+    monkeypatch.setattr(
+        httpx,
+        "post",
+        lambda *a, **kw: _Resp(
+            400,
+            {"error": {"message": "Prompt outputs failed validation"}, "node_errors": {"1": "bad"}},
+        ),
+    )
+    with pytest.raises(ComfyExecutionError, match="node_errors"):
+        client.queue_prompt({"1": {}})
+
+    # 2. History status_str == "error" extraction
+    monkeypatch.setattr(
+        httpx,
+        "get",
+        lambda *a, **kw: _Resp(
+            200,
+            {
+                "pid_1": {
+                    "status": {
+                        "status_str": "error",
+                        "messages": [
+                            [
+                                "execution_error",
+                                {
+                                    "node_id": "8",
+                                    "node_type": "KSampler",
+                                    "exception_type": "RuntimeError",
+                                    "exception_message": "CUDA OOM",
+                                },
+                            ]
+                        ],
+                    }
+                }
+            },
+        ),
+    )
+    with pytest.raises(ComfyExecutionError, match="CUDA OOM"):
+        client.wait_for_history("pid_1", poll_interval=0.01)
+
+    # 3. Upload & download round-trip
+    src = _touch_png(tmp_path / "master.png")
+    monkeypatch.setattr(
+        httpx,
+        "post",
+        lambda *a, **kw: _Resp(200, {"name": "master.png", "subfolder": ""}),
+    )
+    assert client.upload_image(src) == "master.png"
+
+    monkeypatch.setattr(httpx, "get", lambda *a, **kw: _Resp(200, content=b"REAL_COMFY_PNG_BYTES"))
+    out = client.download_image("out.png", tmp_path / "downloaded.png")
+    assert out.read_bytes() == b"REAL_COMFY_PNG_BYTES"
+
+
+def test_smoke_mode_never_falls_back_to_pil_placeholder(tmp_path: Path) -> None:
+    sm = StorageManager(tmp_path)
+    sm.ensure_bus_layout()
+    master_rel = "04_assets_locked/bloggers/b01/Master_Face.png"
+    _touch_png(sm.resolve(master_rel))
+
+    class _FailingComfy:
+        base_url = "http://127.0.0.1:8188"
+
+        def health_check(self) -> bool:
+            return True
+
+        def upload_image(self, local_path: Path, overwrite: bool = True) -> str:
+            return local_path.name
+
+        def run_and_download_first_image(self, workflow_api_json, dest_path: Path) -> Path:
+            raise ComfyExecutionError("node=1(UNETLoader) Value not in list")
+
+    with pytest.raises(ComfyExecutionError, match="UNETLoader"):
+        sculpt_master_face_candidates(
+            blogger_id="b01",
+            genre=GenreType.JINGSHEN_XIAOMEI,
+            storage=sm,
+            mode=RunMode.SMOKE,
+            count=1,
+            comfy_client=_FailingComfy(),  # type: ignore[arg-type]
+            vram_probe=lambda: 24.0,
+        )
+    assert not sm.resolve("04_assets_locked/bloggers/b01/work/sculpt/sculpt_01.png").exists()
+
+    with pytest.raises(ComfyExecutionError, match="UNETLoader"):
+        generate_fission_candidates(
+            blogger_id="b01",
+            master_face_rel_path=master_rel,
+            storage=sm,
+            mode=RunMode.SMOKE,
+            count=1,
+            comfy_client=_FailingComfy(),  # type: ignore[arg-type]
+            vram_probe=lambda: 24.0,
+        )
+    assert not sm.resolve("04_assets_locked/bloggers/b01/work/fission_raw/fis_001.png").exists()
+
+    class _SuccessComfy:
+        base_url = "http://127.0.0.1:8188"
+
+        def __init__(self) -> None:
+            self.uploaded: list[str] = []
+
+        def health_check(self) -> bool:
+            return True
+
+        def upload_image(self, local_path: Path, overwrite: bool = True) -> str:
+            self.uploaded.append(local_path.name)
+            return f"uploaded_{local_path.name}"
+
+        def run_and_download_first_image(self, workflow_api_json, dest_path: Path) -> Path:
+            dest_path.parent.mkdir(parents=True, exist_ok=True)
+            dest_path.write_bytes(b"REAL_PNG_FROM_COMFY")
+            return dest_path
+
+    ok_client = _SuccessComfy()
+    cands = sculpt_master_face_candidates(
+        blogger_id="b01",
+        genre=GenreType.JINGSHEN_XIAOMEI,
+        storage=sm,
+        mode=RunMode.SMOKE,
+        count=1,
+        comfy_client=ok_client,  # type: ignore[arg-type]
+        vram_probe=lambda: 24.0,
+    )
+    assert sm.resolve(cands[0].image_rel_path).read_bytes() == b"REAL_PNG_FROM_COMFY"
+
+    fis = generate_fission_candidates(
+        blogger_id="b01",
+        master_face_rel_path=master_rel,
+        storage=sm,
+        mode=RunMode.SMOKE,
+        count=1,
+        comfy_client=ok_client,  # type: ignore[arg-type]
+        vram_probe=lambda: 24.0,
+    )
+    assert ok_client.uploaded == ["Master_Face.png"]
+    assert sm.resolve(fis[0].image_rel_path).read_bytes() == b"REAL_PNG_FROM_COMFY"
+
+
+def test_workflow_049_node_signature_validation() -> None:
+    sculpt_tpl = json.loads(Path("workflows/wf_face_sculpt.json").read_text(encoding="utf-8"))
+    bad_unet = build_sculpt_workflow_payload(
+        sculpt_tpl,
+        positive_prompt="test",
+        seed=1,
+        filename_prefix="p",
+    )
+    bad_unet["1"]["inputs"]["weight_dtype"] = "invalid_dtype"
+    with pytest.raises(ValueError, match="weight_dtype"):
+        validate_workflow_topology(bad_unet, require_flux_guidance=True)
+
+    fission_tpl = json.loads(Path("workflows/wf_ortho_fission.json").read_text(encoding="utf-8"))
+    bad_prov = build_fission_workflow_payload(
+        fission_tpl,
+        master_face_image="m.png",
+        positive_prompt="test",
+        seed=1,
+        filename_prefix="p",
+    )
+    bad_prov["6"]["inputs"]["provider"] = "TPU"
+    with pytest.raises(ValueError, match="provider"):
+        validate_workflow_topology(bad_prov, require_flux_guidance=True, require_pulid=True)
+
+
+def test_batch_anti_collision_over_sculpt_candidates(tmp_path: Path) -> None:
+    sm = StorageManager(tmp_path)
+    sm.ensure_bus_layout()
+    seed_img = _touch_png(sm.resolve("01_m1_raw/seed_frames/B01/seed_01.jpg"))
+    c1 = _touch_png(sm.resolve("04_assets_locked/bloggers/b01/work/sculpt/sculpt_01.png"))
+    c2 = _touch_png(sm.resolve("04_assets_locked/bloggers/b01/work/sculpt/sculpt_02.png"))
+    c3 = _touch_png(sm.resolve("04_assets_locked/bloggers/b01/work/sculpt/sculpt_03.png"))
+
+    base = l2_normalize(np.ones(512, dtype=np.float32))
+    provider = MockEmbeddingProvider(
+        overrides={
+            str(seed_img.resolve()): base,
+            str(c1.resolve()): make_vector_with_cosine(base, 0.24, seed=1),
+            str(c2.resolve()): make_vector_with_cosine(base, 0.48, seed=2),
+            str(c3.resolve()): make_vector_with_cosine(base, 0.19, seed=3),
+        }
+    )
+    pipeline = M4APipeline(storage=sm, config=M4AConfig(), embedding_provider=provider)
+    report, cs_path = pipeline.run_batch_anti_collision(blogger_id="b01", mode=RunMode.UNIT)
+    assert report.total_candidates == 3
+    assert report.passed_count == 2
+    assert report.best_candidate_id == "sculpt_03"
+    assert cs_path.exists()
+    assert sm.resolve("04_assets_locked/bloggers/b01/work/anti_collision_batch.json").exists()
+
+    # Also verify CLI `--step anti-collision` auto-runs batch mode when work/sculpt exists
+    res = runner.invoke(
+        app,
+        [
+            "run",
+            "m4a",
+            "--step",
+            "anti-collision",
+            "--mode",
+            "unit",
+            "--blogger-id",
+            "b01",
+            "--data-root",
+            str(tmp_path),
+        ],
+    )
+    assert res.exit_code == 0, res.output
