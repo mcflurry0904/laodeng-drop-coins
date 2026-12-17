@@ -27,6 +27,13 @@ from ldc.modules.m4a_identity.anti_collision import (
     read_image_bgr,
     resolve_insightface_root,
 )
+from ldc.modules.m4a_identity.benchmark import (
+    SUPPORTED_BENCHMARK_MODELS,
+    BenchmarkReport,
+    build_benchmark_workflow_payload,
+    load_benchmark_prompts,
+    run_benchmark,
+)
 from ldc.modules.m4a_identity.face_sculpt import (
     build_sculpt_workflow_payload,
     generate_petite_body_betas,
@@ -693,3 +700,187 @@ def test_batch_anti_collision_over_sculpt_candidates(tmp_path: Path) -> None:
         ],
     )
     assert res.exit_code == 0, res.output
+
+
+def test_benchmark_workflows_schema_and_object_info_validation() -> None:
+    prompt_cfg = load_benchmark_prompts(Path("configs/benchmark_prompts.yaml"))
+    fake_object_info = {
+        "UNETLoader": {
+            "input": {
+                "required": {
+                    "unet_name": [[
+                        "z_image_turbo_bf16.safetensors",
+                        "qwen_image_2512_fp8_e4m3fn.safetensors",
+                        "flux1-krea-dev_fp8_scaled.safetensors",
+                    ]],
+                    "weight_dtype": [["default", "fp8_e4m3fn", "fp8_e4m3fn_fast", "fp8_e5m2"]],
+                }
+            }
+        },
+        "CLIPLoader": {
+            "input": {
+                "required": {
+                    "clip_name": [["qwen_3_4b.safetensors", "qwen_2.5_vl_7b_fp8_scaled.safetensors"]],
+                    "type": [["lumina2", "qwen_image", "flux"]],
+                }
+            }
+        },
+        "DualCLIPLoader": {
+            "input": {
+                "required": {
+                    "clip_name1": [["t5xxl_fp8_e4m3fn.safetensors"]],
+                    "clip_name2": [["clip_l.safetensors"]],
+                    "type": [["sdxl", "sd3", "flux"]],
+                }
+            }
+        },
+        "VAELoader": {
+            "input": {"required": {"vae_name": [["ae.safetensors", "qwen_image_vae.safetensors"]]}}
+        },
+        "ModelSamplingAuraFlow": {"input": {"required": {"model": ["MODEL"], "shift": ["FLOAT"]}}},
+        "CLIPTextEncode": {"input": {"required": {"text": ["STRING"], "clip": ["CLIP"]}}},
+        "ConditioningZeroOut": {"input": {"required": {"conditioning": ["CONDITIONING"]}}},
+        "FluxGuidance": {"input": {"required": {"conditioning": ["CONDITIONING"], "guidance": ["FLOAT"]}}},
+        "EmptySD3LatentImage": {
+            "input": {"required": {"width": ["INT"], "height": ["INT"], "batch_size": ["INT"]}}
+        },
+        "KSampler": {
+            "input": {
+                "required": {
+                    "seed": ["INT"],
+                    "steps": ["INT"],
+                    "cfg": ["FLOAT"],
+                    "sampler_name": [["euler"]],
+                    "scheduler": [["simple", "beta"]],
+                    "denoise": ["FLOAT"],
+                    "model": ["MODEL"],
+                    "positive": ["CONDITIONING"],
+                    "negative": ["CONDITIONING"],
+                    "latent_image": ["LATENT"],
+                }
+            }
+        },
+        "VAEDecode": {"input": {"required": {"samples": ["LATENT"], "vae": ["VAE"]}}},
+        "SaveImage": {"input": {"required": {"images": ["IMAGE"], "filename_prefix": ["STRING"]}}},
+    }
+
+    assert prompt_cfg.positive_prompt.isascii()
+
+    for mid in SUPPORTED_BENCHMARK_MODELS:
+        payload, _ = build_benchmark_workflow_payload(mid, prompt_cfg, seed=1001, filename_prefix=mid)
+        ComfyClient.validate_workflow_against_object_info(payload, fake_object_info)
+        assert payload["7"]["inputs"]["width"] == 768
+        assert payload["7"]["inputs"]["height"] == 1024
+        if mid in ("flux_krea", "z_image_turbo"):
+            assert payload["1"]["inputs"]["weight_dtype"] == "default"
+        if mid == "qwen_image":
+            assert 2.5 <= payload["8"]["inputs"]["cfg"] <= 4.0
+            assert payload["6"]["class_type"] == "CLIPTextEncode"
+            assert payload["6"]["inputs"]["text"] == ""
+
+    bad_payload, _ = build_benchmark_workflow_payload("z_image_turbo", prompt_cfg, seed=1, filename_prefix="x")
+    bad_payload["2"]["inputs"]["type"] = "invalid_clip_type"
+    with pytest.raises(ComfyExecutionError, match="not in allowed choices"):
+        ComfyClient.validate_workflow_against_object_info(bad_payload, fake_object_info)
+
+
+def test_benchmark_free_memory_order_and_continue_on_error_smoke(tmp_path: Path) -> None:
+    sm = StorageManager(tmp_path)
+    sm.ensure_bus_layout()
+    events: list[str] = []
+
+    class _MockComfy:
+        def health_check(self) -> bool:
+            return True
+
+        def get_object_info(self) -> dict:
+            return {}
+
+        def validate_workflow_against_object_info(self, workflow, object_info) -> None:
+            return None
+
+        def run_and_download_first_image(self, workflow, dest_path: Path) -> Path:
+            prefix = workflow["10"]["inputs"]["filename_prefix"]
+            if "z_image_turbo" in prefix:
+                raise ComfyExecutionError("node=1(UNETLoader) simulated error")
+            dest_path.parent.mkdir(parents=True, exist_ok=True)
+            _touch_png(dest_path)
+            events.append(f"gen:{prefix}")
+            return dest_path
+
+        def free_memory(self, unload_models: bool = True, free_memory: bool = True) -> None:
+            events.append("free_memory")
+
+    class _MockScorer:
+        def score(self, image_path: Path):
+            events.append(f"score:{image_path.parent.name}/{image_path.name}")
+            return {"musiq": 72.5, "nima": 5.6}, {}
+
+    report, cs_path, done = run_benchmark(
+        storage=sm,
+        mode=RunMode.SMOKE,
+        models=["z_image_turbo", "qwen_image", "flux_krea"],
+        seeds=[1001, 1002],
+        run_id="bench_smoke_test",
+        continue_on_error=True,
+        comfy_client=_MockComfy(),  # type: ignore[arg-type]
+        quality_scorer=_MockScorer(),
+    )
+    assert done.status == "partial"
+    assert cs_path.exists()
+    assert not (tmp_path / "04_assets_locked/benchmarks/bench_smoke_test/z_image_turbo/seed_1001.png").exists()
+    assert report.summaries[0].failed == 2
+    assert report.summaries[1].succeeded == 2
+    assert report.summaries[2].succeeded == 2
+    # Must call free_memory after each model + once more before first score
+    assert events.count("free_memory") == 4
+    first_score_idx = next(i for i, e in enumerate(events) if e.startswith("score:"))
+    last_free_idx = max(i for i, e in enumerate(events) if e == "free_memory")
+    assert last_free_idx < first_score_idx
+
+
+def test_cli_benchmark_unit_3x4_outputs(tmp_path: Path) -> None:
+    res = runner.invoke(
+        app,
+        [
+            "run",
+            "m4a",
+            "--step",
+            "benchmark",
+            "--mode",
+            "unit",
+            "--models",
+            "z_image_turbo,qwen_image,flux_krea",
+            "--seeds",
+            "1001,1002,1003,1004",
+            "--run-id",
+            "unit_3x4",
+            "--data-root",
+            str(tmp_path),
+        ],
+    )
+    assert res.exit_code == 0, res.output
+    bdir = tmp_path / "04_assets_locked" / "benchmarks" / "unit_3x4"
+    report = BenchmarkReport.model_validate_json((bdir / "benchmark_report.json").read_text(encoding="utf-8"))
+    assert len(report.summaries) == 3
+    assert len(report.samples) == 12
+    assert all(s.status == "ok" and s.musiq is not None and s.nima is not None for s in report.samples)
+    done = DoneReport.model_validate_json((bdir / "_DONE.json").read_text(encoding="utf-8"))
+    assert done.status == "success"
+    with Image.open(bdir / "benchmark_contact_sheet.jpg") as im:
+        assert im.format == "JPEG"
+        assert im.size == (1200, 1368)  # 4 cols * 300, 3 rows * (400 + 56)
+
+
+def test_entrypoint_and_pyproject_alignment() -> None:
+    pyproj = Path("pyproject.toml").read_text(encoding="utf-8")
+    assert "numpy<2" not in pyproj
+    assert "pyiqa" in pyproj
+
+    ep = Path("runtime/colab/entrypoint.sh").read_text(encoding="utf-8")
+    assert "numpy<2" not in ep
+    assert "HF_TOKEN" in ep
+    assert "--bench-models" in ep
+    assert "pulid_forward_orig" in ep
+    assert "ml_dtypes>=0.5.0" in ep
+    assert "facenet-pytorch" in ep

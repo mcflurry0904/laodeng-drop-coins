@@ -1,0 +1,39 @@
+version: "1.0"
+width: 768
+height: 1024
+default_seeds: [1001, 1002, 1003, 1004]
+
+positive_prompt: >
+  candid front-facing smartphone selfie portrait of a natural, pleasant-looking
+  20-year-old Chinese young woman, shoulders-up framing, no hands near face,
+  slight wide-angle front camera perspective, warm yellow bedroom ceiling light
+  and soft dim indoor ambient light, everyday lived-in bedroom background,
+  subtle natural skin texture with minimal pores, no studio retouching
+
+negative_prompt: >
+  studio lighting, 8k, masterpiece, airbrushed, plastic skin, flawless skin,
+  supermodel, heavy makeup, dslr bokeh, celebrity lookalike, deformed face,
+  extra fingers, hands near face
+
+model_params:
+  z_image_turbo:
+    unet_name: "z_image_turbo_bf16.safetensors"
+    clip_name: "qwen_3_4b.safetensors"
+    vae_name: "ae.safetensors"
+    steps: 9
+    cfg: 1.0
+    shift: 3.0
+  qwen_image:
+    unet_name: "qwen_image_2512_fp8_e4m3fn.safetensors"
+    clip_name: "qwen_2.5_vl_7b_fp8_scaled.safetensors"
+    vae_name: "qwen_image_vae.safetensors"
+    steps: 24
+    cfg: 3.5
+    shift: 3.1
+  flux_krea:
+    unet_name: "flux1-krea-dev_fp8_scaled.safetensors"
+    clip_name1: "t5xxl_fp8_e4m3fn.safetensors"
+    clip_name2: "clip_l.safetensors"
+    vae_name: "ae.safetensors"
+    steps: 24
+    guidance: 2.0

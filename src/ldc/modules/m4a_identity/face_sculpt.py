@@ -38,6 +38,7 @@ TYPED_PLACEHOLDER_COERCERS: dict[str, type[int | float]] = {
     "GUIDANCE": float,
     "PULID_WEIGHT": float,
     "CFG": float,
+    "SHIFT": float,
 }
 
 DEFAULT_MICRO_DEFECTS: dict[GenreType, list[str]] = {

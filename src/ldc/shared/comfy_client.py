@@ -39,6 +39,59 @@ class ComfyClient:
         )
         resp.raise_for_status()
 
+    def free_memory(self, unload_models: bool = True, free_memory: bool = True) -> None:
+        """Alias for `free_vram` (`POST /free`) to unload models and reclaim GPU memory."""
+        self.free_vram(unload_models=unload_models, free_memory=free_memory)
+
+    def get_object_info(self, node_type: str | None = None) -> dict[str, Any]:
+        """Fetch `/object_info` (or `/object_info/{node_type}`) from ComfyUI."""
+        suffix = f"/object_info/{node_type}" if node_type else "/object_info"
+        resp = httpx.get(f"{self.base_url}{suffix}", timeout=self.timeout_sec)
+        if resp.status_code >= 400:
+            raise ComfyExecutionError(
+                f"ComfyUI {suffix} failed (HTTP {resp.status_code}): {resp.text}"
+            )
+        return dict(resp.json())
+
+    @staticmethod
+    def validate_workflow_against_object_info(
+        workflow: dict[str, Any],
+        object_info: dict[str, Any],
+    ) -> None:
+        """Validate node types, required inputs, and enum choices against `/object_info`."""
+        for node_id, node in workflow.items():
+            if not isinstance(node, dict):
+                continue
+            ctype = str(node.get("class_type", ""))
+            if ctype not in object_info:
+                raise ComfyExecutionError(
+                    f"Node {node_id} uses `{ctype}` which is missing from ComfyUI /object_info."
+                )
+            schema = object_info[ctype]
+            input_spec = schema.get("input", {})
+            required = input_spec.get("required", {})
+            optional = input_spec.get("optional", {})
+            node_inputs = node.get("inputs", {})
+
+            for req_key in required:
+                if req_key not in node_inputs:
+                    raise ComfyExecutionError(
+                        f"Node {node_id}({ctype}) missing required input `{req_key}`."
+                    )
+
+            all_specs = {**required, **optional}
+            for key, val in node_inputs.items():
+                if isinstance(val, list):
+                    continue  # link ["node_id", slot]
+                spec = all_specs.get(key)
+                if isinstance(spec, list) and spec and isinstance(spec[0], list):
+                    allowed = spec[0]
+                    if val not in allowed:
+                        raise ComfyExecutionError(
+                            f"Node {node_id}({ctype}) input `{key}`={val!r} not in allowed "
+                            f"choices {allowed}."
+                        )
+
     def queue_prompt(self, workflow_api_json: dict[str, Any]) -> str:
         resp = httpx.post(
             f"{self.base_url}/prompt",

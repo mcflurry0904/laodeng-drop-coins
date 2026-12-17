@@ -10,6 +10,7 @@ from typing import Annotated, Literal
 import typer
 from rich.console import Console
 
+from ldc.modules.m4a_identity.benchmark import run_benchmark
 from ldc.modules.m4a_identity.pipeline import M4AConfig, M4APipeline
 from ldc.shared.comfy_client import ComfyClient
 from ldc.shared.schemas.common import GenreType, RunMode, utc_now
@@ -25,6 +26,7 @@ class M4AStep(str, Enum):
     FISSION = "fission"
     TRAIN = "train"
     VERIFY_LOCKED = "verify-locked"
+    BENCHMARK = "benchmark"
     ALL = "all"
 
 
@@ -47,6 +49,26 @@ def run_m4a(
     comfy_host: Annotated[str, typer.Option(help="ComfyUI host")] = "127.0.0.1",
     comfy_port: Annotated[int, typer.Option(help="ComfyUI port")] = 8188,
     run_id: Annotated[str | None, typer.Option(help="Optional run ID")] = None,
+    models: Annotated[
+        str,
+        typer.Option(help="Comma-separated benchmark models"),
+    ] = "z_image_turbo,qwen_image,flux_krea",
+    seeds: Annotated[
+        str,
+        typer.Option(help="Comma-separated benchmark seeds"),
+    ] = "1001,1002,1003,1004",
+    continue_on_error: Annotated[
+        bool,
+        typer.Option(help="Continue benchmark if a model fails"),
+    ] = True,
+    prompts_config: Annotated[
+        Path,
+        typer.Option(help="Path to benchmark_prompts.yaml"),
+    ] = Path("configs/benchmark_prompts.yaml"),
+    output_dir: Annotated[
+        Path | None,
+        typer.Option(help="Optional benchmark output directory"),
+    ] = None,
 ) -> None:
     """Run M4-A zero-infringement face sculpting, anti-collision, fission, and LoRA training."""
     storage = StorageManager(data_root)
@@ -61,6 +83,32 @@ def run_m4a(
     rid = run_id or f"m4a_{step.value}_{blogger_id}_{mode.value}"
 
     try:
+        if step == M4AStep.BENCHMARK:
+            model_list = [m.strip() for m in models.split(",") if m.strip()]
+            seed_list = [int(s.strip()) for s in seeds.split(",") if s.strip()]
+            report, cs_path, done = run_benchmark(
+                storage=storage,
+                mode=mode,
+                models=model_list,
+                seeds=seed_list,
+                prompts_config=prompts_config,
+                cache_path=cache_path,
+                output_dir=output_dir,
+                run_id=run_id,
+                continue_on_error=continue_on_error,
+                anti_collision_threshold=cfg.anti_collision_max_cosine,
+                comfy_client=comfy,
+            )
+            for s in report.summaries:
+                console.print(
+                    f"  {s.model_id}: ok={s.succeeded}/{s.total_seeds}, "
+                    f"musiq={s.mean_musiq}, nima={s.mean_nima}, sim={s.mean_max_sim}"
+                )
+            console.print(f"[green]Benchmark {done.status}[/green] -> {cs_path}")
+            if done.status == "failed":
+                raise typer.Exit(code=1)
+            return
+
         if step == M4AStep.INDEX_SEEDS:
             _cache, report = pipeline.run_index_seeds(
                 mode=mode,

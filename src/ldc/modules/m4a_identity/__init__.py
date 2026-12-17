@@ -13,11 +13,13 @@ from ldc.modules.m4a_identity.anti_collision import (
     read_image_bgr,
     resolve_insightface_root,
 )
+from ldc.modules.m4a_identity.benchmark import BenchmarkReport, run_benchmark
 from ldc.modules.m4a_identity.lora_trainer import InsufficientVRAMError
 from ldc.modules.m4a_identity.pipeline import M4AConfig, M4APipeline
 
 __all__ = [
     "AntiCollisionBatchReport",
+    "BenchmarkReport",
     "CandidateAntiCollisionItem",
     "IdentityGateError",
     "InsightFaceEmbeddingProvider",
@@ -31,4 +33,5 @@ __all__ = [
     "evaluate_ortho_consistency",
     "read_image_bgr",
     "resolve_insightface_root",
+    "run_benchmark",
 ]
